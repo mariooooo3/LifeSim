@@ -2,6 +2,8 @@
 
 10 NPCs living out a week in a city. Click one and an LLM narrates their current moment. Built so the same design holds at 10 or 1,000 NPCs.
 
+> **Agent skill:** LifeSim is also available as a ready-to-install skill for Claude Code, Codex and Cursor on [Agensi](https://www.agensi.io/skills/lifesim-city-life-npc-story-simulator).
+
 > Task: "Imagine hundreds of NPCs and you can't afford an LLM per NPC. They must feel alive without simulating all of them in detail non-stop."
 
 ---
@@ -154,6 +156,8 @@ Cost is bounded by distinct situations — a number that saturates regardless of
 ## Agent skill
 
 The same engine also ships as an agent skill in [`skill/lifesim`](skill/lifesim). An AI agent (Claude Code, Codex and others) runs the simulation locally and narrates the result: no API keys and no network needed. The same city and seed always give the same week. See [`skill/lifesim/README.md`](skill/lifesim/README.md) for what it does and [`SKILL.md`](skill/lifesim/SKILL.md) for the agent instructions.
+
+**Get the skill on Agensi:** [LifeSim – City Life & NPC Story Simulator](https://www.agensi.io/skills/lifesim-city-life-npc-story-simulator)
 
 - `src/lib/simulation/runner.ts` is a headless version of the store's tick loop. `scripts/verify-skill.mjs` checks that both give identical results.
 - `skill-src/lifesim-cli.ts` is the CLI. It is bundled into the dependency-free `skill/lifesim/scripts/lifesim.mjs`.
