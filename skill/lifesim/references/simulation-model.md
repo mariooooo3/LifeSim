@@ -12,7 +12,7 @@ Use this file in two ways. In engine mode, it helps you understand *why* things 
   - above 0.40: "A typical day — nothing breaks, nothing gives"
   - above 0.22: "The city has found its rhythm"
   - otherwise: "A rare quiet has settled in"
-- **One city event per day,** chosen from a weighted pool that the tendencies bias. Its pressure change applies at the start of that day. Events with resident effects (stress, energy, social) hit at day start, then fade over the following days.
+- **One city event per day,** chosen from a weighted pool that the tendencies bias. Its pressure change applies at the start of that day. Events with resident effects (stress, energy, social) hit at day start, then fade over the following days. Day 1's event is the opening backdrop only: neither its pressure change nor its resident effects are applied.
   - **Raising pressure:**
     - Rent increase +0.12
     - Economic uncertainty +0.10
@@ -101,7 +101,7 @@ Acceptance adds the reward, shifts stress and adds a *success* memory. An offer 
 
 ## Player (optional)
 
-The player starts at energy 80, mood 70, money 60 and social 50, and follows a fixed route:
+The player starts at energy 80, mood 70, money 60 and social 50, and joins after the opening Early Morning of day 1, so the first change is applied at Day 1 Late Morning. The player then follows a fixed route:
 
 | Phase | Location |
 |---|---|
@@ -126,6 +126,6 @@ Each phase applies these changes, with every value kept within 0–100:
 
 1. Pick the city. Estimate tendencies from its general character (a big expensive finance hub has high economic pressure, work culture and pace; a calm small city is lower). Compute the starting pressure with the formula above.
 2. Invent 10 residents with culturally fitting names, varied roles and ages 22–50. Give each one hidden trait (spread them across the five), 2–3 relationships, and a starting stress between 15 and 60.
-3. Choose one city event per day from the lists above, biased by the tendencies (expensive cities draw more economic shocks; social cities draw more festivals). Apply its pressure change.
+3. Choose one city event per day from the lists above, biased by the tendencies (expensive cities draw more economic shocks; social cities draw more festivals). Apply its pressure change from day 2 on.
 4. Walk the requested phases. For each resident, pick the action with the strongest pull from the decision table. Apply small, consistent changes: work raises money and stress; sleep restores energy; socialising raises social and affinity; relaxing lowers stress. Hand out at most 1–2 opportunities per day across the whole cast.
 5. Narrate as in engine mode, but open with *"Approximate mode: hand-simulated, not engine-exact."* Do not print a seed or a `reproduce` command.

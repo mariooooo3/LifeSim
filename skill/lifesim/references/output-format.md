@@ -7,10 +7,10 @@
 | Field | Meaning |
 |---|---|
 | `lifesim` | Engine version. |
-| `reproduce` | The exact command that recreates this snapshot. Change only `--day`/`--phase` to move in time. |
+| `reproduce` | The exact command that recreates this output (all options except `--compact`). Change only `--day`/`--phase` to move in time. |
 | `world` | The city and its character (below). |
 | `clock` | The moment that **just happened**: `day` (1–7), `phase`, `phaseLabel`, `weekComplete`, `tick` (phases simulated). |
-| `worldEvents` | One city-wide event per day, up to `clock.day`: `title`, `category` (economic, weather, social or civic), `text`, `pressureDelta` (+ is more pressure). |
+| `worldEvents` | One city-wide event per day, up to `clock.day`: `title`, `category` (economic, weather, social or civic), `text`, `pressureDelta` (+ is more pressure). Day 1's event is the opening backdrop: its delta is not applied, because `pressure.start` already describes the city. From day 2 on, each delta shifts pressure as the day begins. |
 | `narrationPlan` | Distinct situations at this moment. `key` groups residents (and the player) who are in the same state. `count`, `npcIds`, `names`, `situation` (bands, explained below). |
 | `cast` | Residents (all 10, or 1 with `--npc`). |
 | `player` | `null`, or the user's character when `--player-name` was passed. |
@@ -41,9 +41,9 @@
 | `hiddenTrait` / `traitPhrase` | The inner flaw that colours their choices. Show it, never name it. |
 | `lastMajorEvent` | Short label of the latest notable thing. |
 | `missedOpportunities` | Count for the week so far. |
-| `opportunity` | `null`, or an open offer: `title`, `type` (jobOffer, partyInvite, chanceEncounter, riskyInvestment or helpRequest), `description`, `deadlineDay`, `accepted`. |
+| `opportunity` | `null`, or an open offer: `title`, `type` (jobOffer, partyInvite, chanceEncounter, riskyInvestment or helpRequest), `description`, `deadlineDay`, `accepted`. A `deadlineDay` above 7 means the offer outlives the simulated week. |
 | `memories` | Most impactful first (2, or all with `--npc`; at most 5 are kept). Each has `day`, `type` (missedOpportunity, conflict, gotHelp, success, financialStress or witnessed), `text` and `impact`. The first one is the resident's "top memory". |
-| `relationships` | Sorted by affinity (top 3, or all with `--npc`): `withId`, `withName`, `affinity`, `trust`. |
+| `relationships` | Sorted by affinity (top 3, or all with `--npc`): `withId`, `withName`, `affinity`, `trust`. One-directional: A can list B without B listing A. |
 | `arc` | `stressStart`→`stressNow`, `moneyStart`→`moneyNow`, `moodStart`→`moodNow` (start means when the resident was created). |
 | `situationKey` | Same as the `narrationPlan` key. |
 | `ruleBasedLine` | The engine's own offline one-liner for this moment. |
@@ -56,11 +56,19 @@
 - `moneyBand`: broke (below 0), tight (below 150), stable (below 500) or comfortable.
 - `energyBand`: drained (below 20), low (below 45), ok (below 72) or fresh.
 
+Bands are computed from unrounded values, so a displayed number that sits exactly on a threshold (energy 45) can belong to the band below it. Trust the band.
+
 The situation also carries `mood`, `traitPhrase`, `topMemory` and `opportunityTitle`.
 
 ## `player`
 
 `name`, `profession`, `archetype`, `state` {`energy`, `mood`, `money`, `social`: 0–100, `location`}, `situationKey` and `ruleBasedLine`. The player follows a fixed daily routine: Home, then Office, Café, Office, Park, Bar, Home, Home.
+
+The player is simpler than a resident and is scored differently in `narrationPlan`:
+
+- `money` is a 0–100 gauge, not cash. Its `moneyBand` uses money × 5 against the thresholds above (68 → 340 → stable).
+- There is no stress value. `stressBand` is derived from 100 − `mood`.
+- The trait is always `approvalSeeking`, an engine default rather than something the user chose. Let it colour the player's line lightly, and never present it as the user's real flaw.
 
 ## `timeline[]` (with `--timeline`)
 

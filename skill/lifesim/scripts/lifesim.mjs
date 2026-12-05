@@ -4459,6 +4459,9 @@ function cmdRun(o) {
   if (player) {
     reproduceParts.push(`--player-name ${JSON.stringify(player.name)} --player-job ${JSON.stringify(player.professionTitle)} --player-archetype ${player.professionArchetype}`);
   }
+  if (focus) reproduceParts.push(`--npc ${focus.id}`);
+  if (o.timeline) reproduceParts.push("--timeline");
+  if (o.feed !== void 0) reproduceParts.push(`--feed ${feedMax}`);
   return {
     lifesim: VERSION,
     reproduce: reproduceParts.join(" "),

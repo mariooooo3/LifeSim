@@ -21,7 +21,7 @@
 ```json
 {
   "lifesim": "1.0.0",
-  "reproduce": "node scripts/lifesim.mjs run --city c-lisbon --seed 2024 --day 3 --phase earlyEvening",
+  "reproduce": "node scripts/lifesim.mjs run --city c-lisbon --seed 2024 --day 3 --phase earlyEvening --feed 6",
   "world": {
     "cityId": "c-lisbon",
     "city": "Lisbon",
@@ -79,7 +79,7 @@ The other nine residents at this moment:
 | Adrián González, Bartender | at the Bar | stressed, 20, 0 | fell sick; a Chance Encounter is open |
 | Marta Ramírez, Writer | working at the Office | calm, 22, 21 | a Risky Investment is open; blank page |
 | Sergio Silva, DJ | sleeping at home | focused, 13, 81 | — |
-| Carlos Torres, Developer | socialising at the Bar | content, 4, 36 | spent the evening with Jorge |
+| Carlos Torres, Developer | socialising at the Bar | content, 4, 36 | accepted a job today ($41); spent the evening with Jorge |
 
 ## Narrated reply
 
@@ -106,7 +106,9 @@ The other nine residents at this moment:
 
 **Carlos Torres**, Developer: A new job, a cold beer, a friend beside him. For the first time this week he isn't rereading his own decision.
 
-> Seed 2024. Say "continue to Thursday night" to advance, or "follow Marta" to stay with one person.
+> Seed 2024 · `reproduce` command available on request
+
+Next: "continue to Thursday night", "follow Marta", "recap the week", or put yourself in the city.
 
 ## Follow-up commands the agent would use
 

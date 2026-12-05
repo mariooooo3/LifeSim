@@ -20,7 +20,7 @@ The same city and seed always produce the same week, so a story can be resumed, 
 
 1. **Clarify the minimum, then go.** You need:
    - A **city**. Ask only if none is given. If the user says "surprise me", pick one from `featured`.
-   - An optional **moment** (day 1–7 and a phase). By default, show the end of the requested day, or the whole week.
+   - An optional **moment** (day 1–7 and a phase). By default, show the end of the requested day, or the whole week. Monday is day 1 and Sunday is day 7. Map everyday words to phases: morning → `lateMorning`, noon or lunch → `earlyNoon`, afternoon → `lateNoon`, evening → `earlyEvening`, late evening → `lateEvening`, night → `night`.
    - An optional **focus resident**.
    - An optional **player**: the user's name, job and archetype.
    - The **language** for the narration (default: the user's language).
@@ -28,14 +28,16 @@ The same city and seed always produce the same week, so a story can be resumed, 
    ```bash
    node scripts/lifesim.mjs cities "<query>"
    ```
-   Use the returned `id` (for example `c-tokyo`). If several cities plausibly match, pick the most likely one and mention the others in one line.
+   Use the returned `id` (for example `c-tokyo`). City names are stored in English, so translate first ("Lisabona" → `Lisbon`); if `matches` is empty, retry once with the English name. If several cities plausibly match, pick the most likely one and mention the others in one line.
 3. **Run the engine.** Always pass a seed. If the user gave none, choose any integer from 0 to 4294967295 and tell them which one you chose.
    ```bash
-   node scripts/lifesim.mjs run --city <id> --seed <n> [--day <1-7>] [--phase <phase>] [--npc <id|name>] [--player-name "<name>" --player-job "<job>" --player-archetype <archetype>] [--timeline]
+   node scripts/lifesim.mjs run --city <id> --seed <n> [--day <1-7>] [--phase <phase>] [--npc <id|name>] [--player-name "<name>" --player-job "<job>" --player-archetype <archetype>] [--timeline] [--feed <n>]
    ```
    - Phases in order: `earlyMorning lateMorning earlyNoon lateNoon earlyEvening lateEvening night lateNight`.
    - Player archetypes: `student junior_dev designer artist freelancer office_worker service_worker healthcare education hospitality blue_collar unemployed`.
    - Add `--timeline` for whole-week recaps. It adds end-of-day snapshots.
+   - `--feed <n>` limits the event feed (default 20).
+   - A full-week `--timeline` run prints about 50 KB of JSON (about 28 KB with `--compact --feed 0`). If your tool truncates long output, use `--compact --feed 0`, or redirect it to a temporary file and read it in parts. Fetch one resident's full details separately with `--npc`.
    - Run `node scripts/lifesim.mjs help` for every option. Errors arrive on stderr as `{"error": "..."}` with exit code 2. Fix the argument and retry once.
 4. **Read the JSON.** `references/output-format.md` describes every field. The parts that matter most:
    - `world`: city, tendencies, pressure and mood, plus `currentEvent`.
@@ -44,9 +46,9 @@ The same city and seed always produce the same week, so a story can be resumed, 
    - `cast`: each resident's state, `traitPhrase`, `memories`, `opportunity`, `relationships`, `arc` (start vs now) and `ruleBasedLine`.
    - `feed`: the most recent engine events, newest first.
    - `player`: present when a player was added.
-5. **Narrate** following `references/narration-guide.md` and the output format below. Ground every claim in the JSON. You may invent sensory detail (light, weather consistent with the event, sounds of the city), but you must not invent outcomes: no new jobs, breakups, deaths or numbers that the engine did not produce.
+5. **Narrate** following `references/narration-guide.md` and the output format below. Ground every claim in the JSON. The `cast` entry is authoritative for where a resident is and what they are doing now; if a `feed` line contradicts it, skip that feed line. You may invent sensory detail (light, weather consistent with the event, sounds of the city), but you must not invent outcomes: no new jobs, breakups, deaths or numbers that the engine did not produce.
 6. **Offer next moves** in one short line:
-   - Advance time: the same seed with a later `--day`/`--phase`.
+   - Advance time: the same seed with a later `--day`/`--phase` (skip this once the week is complete).
    - Follow a resident: `--npc`.
    - Jump to the week's end recap: `--timeline` with no `--day`.
    - Drop the user in as a player.
@@ -70,7 +72,7 @@ Default (one moment):
 ```
 
 - Vignettes are present tense and third person (the player is "you"). Use one sentence each when the user wants brevity.
-- Write in the user's language. Keep names exactly as the engine gave them.
+- Write in the user's language, including the phase label, `world.mood` and the event line. Keep resident and city names exactly as the engine gave them.
 - For the week recap (`clock.weekComplete: true`), use `references/narration-guide.md` → *End-of-week recap*. It covers a title, a 3–4 sentence city arc, and one line per resident built from `arc`, the top memory and `missedOpportunities`.
 - If the user wants raw data, show the relevant JSON fields instead of prose.
 - If no LLM-style prose is wanted, or you must be brief, use the `ruleBasedLine` values verbatim. They are the engine's own offline narration.
@@ -91,7 +93,7 @@ Do this **only if the user asks** for audio, a voice-over or a podcast-style rea
 
 ## Boundaries
 
-- The engine script only reads its arguments and prints JSON. It uses no network, writes no files, reads no environment variables and spawns no processes. Do not modify it, and do not run other commands for this skill.
+- The engine script only reads its arguments and prints JSON. It uses no network, writes no files, reads no environment variables and spawns no processes. Do not modify it, and run no commands for this skill other than `node --version` and `node scripts/lifesim.mjs ...` (changing into the skill folder first is fine).
 - Residents are fictional. If the user asks to put a real public figure into the world, use them only as the *player* with the user's framing, and keep it respectful.
 - Themes such as burnout, debt and stress appear. Treat them with care, keep the tone humane and PG-13, and do not give medical or financial advice through the characters.
 - Do not claim real-world facts about the city beyond widely known general character. The simulation is not a forecast.

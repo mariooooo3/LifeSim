@@ -209,6 +209,11 @@ for (const a of ["student", "junior_dev", "designer", "artist", "freelancer", "o
   const { json: r } = runJson(["run", "--city", "c-tokyo"]);
   const again = runJson(r.reproduce.replace(/^node scripts\/lifesim\.mjs /, "").split(" ")).json;
   check(JSON.stringify(again) === JSON.stringify(r), "`reproduce` command must recreate the snapshot");
+  for (const extra of [["--npc", "Marta"], ["--feed", "6"], ["--timeline"]]) {
+    const { json: v } = runJson(["run", "--city", "c-lisbon", "--seed", "2024", "--day", "3", "--phase", "earlyEvening", ...extra]);
+    const w = runJson(v.reproduce.replace(/^node scripts\/lifesim\.mjs /, "").split(" ")).json;
+    check(JSON.stringify(w) === JSON.stringify(v), `\`reproduce\` must keep ${extra[0]}`);
+  }
 }
 
 // Errors.
