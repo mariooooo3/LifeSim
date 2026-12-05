@@ -266,7 +266,7 @@ export function fallbackVariants(sit: Situation, count: number): string[] {
   for (let i = 0; i < count; i++) {
     const a = actions[(seed + i) % actions.length];
 
-    const trait = `Still ${sit.traitPhrase}.`;
+    const trait = /^still\b/i.test(sit.traitPhrase) ? `${cap(sit.traitPhrase)}.` : `Still ${sit.traitPhrase}.`;
     const state = states[(seed + i) % states.length];
     const middle = mem ? `${cap(mem)}.` : trait;
 
