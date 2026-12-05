@@ -89,7 +89,7 @@ Model: claude-3.5-haiku via OpenRouter ($0.80/1M in · $4.00/1M out)
 Every run is seeded. Nothing is hardcoded.
 
 - **City seed:** each city has a stable profile (economic pressure, work culture, social intensity). Mixed with a per-run seed — same city, different cast every time.
-- **NPC generation:** names from regional pools (Paris → French, Bucharest → Romanian), roles weighted by city culture, continuously varied personality and finances. Content is never authored — always derived.
+- **NPC generation:** names follow the language of the city's country (Paris → French, Lisbon and São Paulo → Portuguese, Bucharest and Chișinău → Romanian), roles weighted by city culture, continuously varied personality and finances. Content is never authored — always derived.
 - **World events:** ~28 possible events drawn per seed and city type. Harsh-economy cities pull rent hikes and layoffs; social cities pull festivals. No two same-category days in a row.
 - **Narration freshness:** hidden trait + top memory + active opportunity are part of the situation key, so a cached line refreshes automatically when the NPC's story moves on.
 

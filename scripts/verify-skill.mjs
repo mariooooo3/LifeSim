@@ -209,10 +209,25 @@ for (const a of ["student", "junior_dev", "designer", "artist", "freelancer", "o
   const { json: r } = runJson(["run", "--city", "c-tokyo"]);
   const again = runJson(r.reproduce.replace(/^node scripts\/lifesim\.mjs /, "").split(" ")).json;
   check(JSON.stringify(again) === JSON.stringify(r), "`reproduce` command must recreate the snapshot");
-  for (const extra of [["--npc", "Marta"], ["--feed", "6"], ["--timeline"]]) {
+  for (const extra of [["--npc", "Leonor"], ["--feed", "6"], ["--timeline"]]) {
     const { json: v } = runJson(["run", "--city", "c-lisbon", "--seed", "2024", "--day", "3", "--phase", "earlyEvening", ...extra]);
     const w = runJson(v.reproduce.replace(/^node scripts\/lifesim\.mjs /, "").split(" ")).json;
     check(JSON.stringify(w) === JSON.stringify(v), `\`reproduce\` must keep ${extra[0]}`);
+  }
+}
+
+// Names follow the city's country, not the geographic region it falls into.
+{
+  const firstNames = (city) =>
+    runJson(["run", "--city", city, "--seed", "2024", "--day", "1", "--phase", "earlyMorning", "--compact"]).json.cast.map((c) => c.name.split(" ")[0]);
+  const expected = {
+    "c-lisbon": ["João", "Beatriz", "Tiago", "Inês", "Rui", "Mariana", "Pedro", "Ana", "Diogo", "Catarina", "Miguel", "Joana", "André", "Rita", "Gonçalo", "Sofia", "Nuno", "Carolina", "Rodrigo", "Leonor"],
+    "c-saopaulo": ["João", "Beatriz", "Tiago", "Inês", "Rui", "Mariana", "Pedro", "Ana", "Diogo", "Catarina", "Miguel", "Joana", "André", "Rita", "Gonçalo", "Sofia", "Nuno", "Carolina", "Rodrigo", "Leonor"],
+    "c-chisinau": ["Ana", "Andrei", "Maria", "Alexandru", "Elena", "Mihai", "Ioana", "Cristian", "Cristina", "Ionuț", "Roxana", "Bogdan", "Andreea", "Radu", "Alina", "Vlad", "Mădălina", "Florin", "Diana", "Marius"],
+  };
+  for (const [city, pool] of Object.entries(expected)) {
+    const bad = firstNames(city).filter((n) => !pool.includes(n));
+    check(bad.length === 0, `${city}: names outside the country's pool: ${bad.join(", ")}`);
   }
 }
 
@@ -241,7 +256,7 @@ for (const args of [
   check(r.status === 2 && typeof msg === "string" && r.stdout === "", `expected clean error for: ${args.join(" ")} (exit ${r.status})`);
 }
 for (const args of [["help"], ["version"], ["featured"]]) check(runCli(args).status === 0, `${args[0]} should succeed`);
-console.log("  archetypes, determinism, reproduce, focus, errors checked");
+console.log("  archetypes, determinism, reproduce, focus, names, errors checked");
 
 // ── 3. Package ──────────────────────────────────────────────────────────────
 console.log("3. Package");

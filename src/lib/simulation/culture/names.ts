@@ -1,4 +1,5 @@
 import type { CultureRegion } from "./regions";
+import { getCityById } from "../../cities";
 
 type NamePool = { first: string[]; last: string[] };
 
@@ -50,6 +51,22 @@ const POOLS: Record<string, NamePool> = {
             "Aurora", "Simone", "Beatrice", "Davide", "Sara", "Riccardo", "Elisa"],
     last:  ["Rossi", "Ferrari", "Russo", "Bianchi", "Esposito", "Romano", "Colombo",
             "Ricci", "Marino", "Greco", "Bruno", "Gallo", "Conti", "De Luca", "Costa"],
+  },
+  // Same layout as iberian (20 first names alternating m/f, 15 surnames).
+  portuguese: {
+    first: ["João", "Beatriz", "Tiago", "Inês", "Rui", "Mariana", "Pedro",
+            "Ana", "Diogo", "Catarina", "Miguel", "Joana", "André", "Rita",
+            "Gonçalo", "Sofia", "Nuno", "Carolina", "Rodrigo", "Leonor"],
+    last:  ["Silva", "Santos", "Ferreira", "Pereira", "Oliveira", "Costa",
+            "Rodrigues", "Martins", "Sousa", "Fernandes", "Gonçalves", "Gomes", "Lopes", "Marques", "Almeida"],
+  },
+  // Surnames that do not change with gender (no -ski/-ska pairs).
+  polish: {
+    first: ["Piotr", "Katarzyna", "Tomasz", "Agnieszka", "Michał", "Magdalena", "Paweł",
+            "Joanna", "Krzysztof", "Anna", "Jakub", "Aleksandra", "Marcin", "Monika",
+            "Łukasz", "Zofia", "Kamil", "Natalia", "Bartosz", "Julia"],
+    last:  ["Nowak", "Wójcik", "Kowalczyk", "Woźniak", "Mazur", "Krawczyk", "Kaczmarek",
+            "Zając", "Król", "Wieczorek", "Wróbel", "Pawlak", "Walczak", "Stępień", "Dudek"],
   },
   iberian: {
     first: ["Carlos", "Lucía", "Miguel", "Ana", "Alejandro", "Carmen", "Pablo",
@@ -163,7 +180,6 @@ const CITY_POOL_OVERRIDE: Record<string, string> = {
   "c-rome": "italian", "c-milan": "italian",
 
   "c-madrid": "iberian", "c-barcelona": "iberian",
-  "c-lisbon": "iberian", "c-porto": "iberian",
 
   "c-berlin": "germanic", "c-hamburg": "germanic", "c-munich": "germanic",
   "c-vienna": "germanic", "c-zurich": "germanic",
@@ -174,6 +190,57 @@ const CITY_POOL_OVERRIDE: Record<string, string> = {
   "c-cluj":      "romanian",
   "c-iasi":      "romanian",
   "c-timisoara": "romanian",
+};
+
+// Culture regions are drawn from coordinates, so a border city can land in a
+// neighbour's region (Lisbon in romance_europe, Warsaw in nordic, Mexico City in
+// north_american). Names follow the language people speak there, so the
+// country decides first. Countries not listed keep their region's pool.
+const COUNTRY_POOL: Record<string, string> = {
+  "Portugal": "portuguese", "Brazil": "portuguese", "Angola": "portuguese",
+  "Mozambique": "portuguese", "Cape Verde": "portuguese",
+  "Guinea-Bissau": "portuguese", "São Tomé & P.": "portuguese",
+
+  "Spain": "iberian", "Andorra": "iberian",
+
+  "Mexico": "latin_american", "Guatemala": "latin_american", "Honduras": "latin_american",
+  "El Salvador": "latin_american", "Nicaragua": "latin_american",
+  "Costa Rica": "latin_american", "Panama": "latin_american", "Cuba": "latin_american",
+  "Dom. Republic": "latin_american", "Puerto Rico": "latin_american",
+  "Argentina": "latin_american", "Bolivia": "latin_american", "Chile": "latin_american",
+  "Colombia": "latin_american", "Ecuador": "latin_american", "Paraguay": "latin_american",
+  "Peru": "latin_american", "Uruguay": "latin_american", "Venezuela": "latin_american",
+
+  "France": "french", "Monaco": "french", "Haiti": "french",
+  "French Guiana": "french", "French Polynesia": "french", "New Caledonia": "french",
+
+  "Italy": "italian",
+
+  "Germany": "germanic", "Austria": "germanic", "Switzerland": "germanic",
+  "Netherlands": "germanic",
+
+  "Romania": "romanian", "Moldova": "romanian",
+
+  "Poland": "polish",
+
+  "Russia": "slavic", "Belarus": "slavic",
+
+  "Denmark": "nordic", "Finland": "nordic", "Iceland": "nordic", "Norway": "nordic",
+  "Norway (Svalbard)": "nordic", "Sweden": "nordic",
+
+  "United Kingdom": "anglophone", "Ireland": "anglophone", "Australia": "anglophone",
+  "New Zealand": "anglophone", "Jamaica": "anglophone", "Barbados": "anglophone",
+  "Trinidad": "anglophone", "Guyana": "anglophone", "Bahamas": "anglophone",
+
+  "USA": "north_american", "USA (Alaska)": "north_american",
+  "USA (Hawaii)": "north_american", "Canada": "north_american",
+
+  "Japan": "japan", "China": "china", "Taiwan": "china",
+  "South Korea": "korea", "North Korea": "korea",
+
+  "Morocco": "middle_east", "Algeria": "middle_east", "Tunisia": "middle_east",
+  "Mauritania": "middle_east", "Uzbekistan": "middle_east",
+  "Tajikistan": "middle_east", "Turkmenistan": "middle_east",
 };
 
 function seededShuffle<T>(arr: T[], seed: number): T[] {
@@ -198,7 +265,11 @@ export function pickNames(
   worldSeed: number,
   count: number,
 ): GeneratedName[] {
-  const poolKey = CITY_POOL_OVERRIDE[cityId] ?? REGION_POOL[region];
+  const country = getCityById(cityId)?.country;
+  const poolKey =
+    CITY_POOL_OVERRIDE[cityId] ??
+    (country !== undefined ? COUNTRY_POOL[country] : undefined) ??
+    REGION_POOL[region];
   const pool    = POOLS[poolKey] ?? POOLS.anglophone;
 
   const firsts = seededShuffle(pool.first, worldSeed ^ 0xdeadbeef).slice(0, count);
