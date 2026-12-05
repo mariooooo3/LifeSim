@@ -315,8 +315,11 @@ const average = bundle.length / bundle.split("\n").length;
 check(longest < 1000 && average < 80, `bundle looks minified (longest line ${longest}, average ${average.toFixed(0)})`);
 try {
   const list = execFileSync("tar", ["-tf", join(root, "dist-skill", "lifesim.zip")], { encoding: "utf8" }).trim().split(/\r?\n/);
-  check(list.every((e) => e.startsWith("lifesim/")), "zip must have a single top-level lifesim/ folder");
-  check(list.includes("lifesim/SKILL.md"), "zip must contain lifesim/SKILL.md");
+  check(list.includes("SKILL.md"), "zip must have SKILL.md at its root");
+  check(!list.some((e) => e.startsWith("lifesim/") || e.startsWith("./")), "zip must not wrap the skill in a folder");
+  for (const f of ["README.md", "scripts/lifesim.mjs", "references/output-format.md", "references/simulation-model.md", "references/narration-guide.md"]) {
+    check(list.includes(f), `zip must contain ${f}`);
+  }
   console.log(`  zip entries: ${list.length}`);
 } catch {
   console.log("  (no dist-skill/lifesim.zip yet; run npm run skill:pack)");
