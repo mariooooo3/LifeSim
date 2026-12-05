@@ -148,3 +148,18 @@ Cost is bounded by distinct situations — a number that saturates regardless of
 **Click flow:** panel opens → `narrateCurrentCast()` diffs cast against cache → one LLM call for missing keys → pools cached + persisted → `pickVariant(pool, id)` per character → all subsequent clicks in the same phase: 0 tokens.
 
 **World events:** storyteller.ts schedules ~28 seeded events per run. Each event applies npcEffects (stress, energy, social deltas) with a waveTail multiplier so pressure decays across subsequent days rather than vanishing after one tick.
+
+---
+
+## Agent skill
+
+The same engine also ships as an agent skill in [`skill/lifesim`](skill/lifesim). An AI agent (Claude Code, Codex and others) runs the simulation locally and narrates the result: no API keys and no network needed. The same city and seed always give the same week. See [`skill/lifesim/README.md`](skill/lifesim/README.md) for what it does and [`SKILL.md`](skill/lifesim/SKILL.md) for the agent instructions.
+
+- `src/lib/simulation/runner.ts` is a headless version of the store's tick loop. `scripts/verify-skill.mjs` checks that both give identical results.
+- `skill-src/lifesim-cli.ts` is the CLI. It is bundled into the dependency-free `skill/lifesim/scripts/lifesim.mjs`.
+
+```bash
+npm run skill:build    # bundle the CLI into the skill
+npm run skill:pack     # build and zip the skill into dist-skill/lifesim.zip
+npm run skill:verify   # parity with the store, every city, every day and phase, the zip
+```
