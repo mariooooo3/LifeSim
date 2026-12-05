@@ -3961,38 +3961,234 @@ function midDayWorldHint(day, phase, world) {
 }
 
 // src/lib/simulation/player.ts
-var INITIAL_PLAYER_STATE = { energy: 80, mood: 70, money: 60, social: 50, location: "Home" };
-var PLAYER_LOCATION_BY_PHASE = {
-  earlyMorning: "Home",
-  lateMorning: "Office",
-  earlyNoon: "Café",
-  lateNoon: "Office",
-  earlyEvening: "Park",
-  lateEvening: "Bar",
-  night: "Home",
-  lateNight: "Home"
+var H = "Home";
+var O = "Office";
+var C = "Café";
+var P = "Park";
+var B = "Bar";
+var MODELS = {
+  student: {
+    plan: [["rest", H], ["work", O], ["social", C], ["work", O], ["rest", H], ["social", B], ["social", B], ["rest", H]],
+    pay: 1,
+    payJitter: 1,
+    workEnergy: 5,
+    workMood: -1,
+    benefit: 4,
+    start: { energy: 75, mood: 70, money: 30, social: 60 }
+  },
+  junior_dev: {
+    plan: [["rest", H], ["work", O], ["social", C], ["work", O], ["work+", O], ["social", B], ["rest", H], ["rest", H]],
+    pay: 5,
+    payJitter: 0,
+    workEnergy: 7,
+    workMood: -1,
+    benefit: 0,
+    start: { energy: 80, mood: 70, money: 55, social: 45 }
+  },
+  designer: {
+    plan: [["rest", H], ["work", O], ["social", C], ["work", O], ["social", P], ["social", B], ["rest", H], ["rest", H]],
+    pay: 5,
+    payJitter: 1,
+    workEnergy: 6,
+    workMood: 0,
+    benefit: 0,
+    start: { energy: 80, mood: 70, money: 50, social: 55 }
+  },
+  artist: {
+    plan: [["rest", H], ["rest", H], ["work", H], ["work", H], ["social", C], ["social", B], ["work", H], ["rest", H]],
+    pay: 2,
+    payJitter: 4,
+    workEnergy: 5,
+    workMood: 2,
+    benefit: 0,
+    start: { energy: 70, mood: 65, money: 30, social: 50 }
+  },
+  freelancer: {
+    plan: [["rest", H], ["work", C], ["work", C], ["social", P], ["work+", H], ["social", B], ["rest", H], ["rest", H]],
+    pay: 4,
+    payJitter: 3,
+    workEnergy: 6,
+    workMood: 0,
+    benefit: 0,
+    start: { energy: 75, mood: 65, money: 45, social: 45 }
+  },
+  office_worker: {
+    plan: [["rest", H], ["work", O], ["social", C], ["work", O], ["work+", O], ["social", B], ["rest", H], ["rest", H]],
+    pay: 4,
+    payJitter: 0,
+    workEnergy: 6,
+    workMood: -2,
+    benefit: 0,
+    start: { energy: 80, mood: 70, money: 60, social: 50 }
+  },
+  service_worker: {
+    plan: [["work", C], ["work", C], ["work", C], ["social", P], ["rest", H], ["social", B], ["rest", H], ["rest", H]],
+    pay: 3,
+    payJitter: 1,
+    workEnergy: 7,
+    workMood: -2,
+    benefit: 0,
+    start: { energy: 75, mood: 65, money: 35, social: 55 }
+  },
+  healthcare: {
+    plan: [["work", O], ["work", O], ["work", O], ["work+", O], ["rest", H], ["social", B], ["rest", H], ["rest", H]],
+    pay: 3,
+    payJitter: 0,
+    workEnergy: 9,
+    workMood: 0,
+    benefit: 0,
+    start: { energy: 75, mood: 65, money: 55, social: 40 }
+  },
+  education: {
+    plan: [["rest", H], ["work", O], ["work", O], ["social", C], ["work+", H], ["rest", H], ["rest", H], ["rest", H]],
+    pay: 4,
+    payJitter: 0,
+    workEnergy: 7,
+    workMood: 1,
+    benefit: 0,
+    start: { energy: 75, mood: 70, money: 45, social: 50 }
+  },
+  hospitality: {
+    plan: [["rest", H], ["rest", H], ["social", P], ["work", B], ["work", B], ["work", B], ["work", B], ["rest", H]],
+    pay: 2,
+    payJitter: 3,
+    workEnergy: 6,
+    workMood: -1,
+    benefit: 0,
+    start: { energy: 70, mood: 65, money: 35, social: 60 }
+  },
+  blue_collar: {
+    plan: [["work", O], ["work", O], ["social", C], ["work", O], ["rest", H], ["social", B], ["rest", H], ["rest", H]],
+    pay: 4,
+    payJitter: 0,
+    workEnergy: 9,
+    workMood: -1,
+    benefit: 0,
+    start: { energy: 85, mood: 65, money: 45, social: 50 }
+  },
+  unemployed: {
+    plan: [["rest", H], ["errand", C], ["rest", H], ["errand", H], ["social", P], ["rest", H], ["rest", H], ["rest", H]],
+    pay: 0,
+    payJitter: 0,
+    workEnergy: 0,
+    workMood: 0,
+    benefit: 2,
+    start: { energy: 75, mood: 55, money: 35, social: 45 }
+  }
 };
-function tickPlayerState(prev, phase, worldPressure) {
-  const loc = PLAYER_LOCATION_BY_PHASE[phase] ?? "Home";
-  const isWork = loc === "Office";
-  const isSocial = loc === "Bar" || loc === "Café" || loc === "Park";
-  const isRest = loc === "Home";
-  const energyBase = isRest ? 12 : isWork ? -8 : -3;
-  const moodBase = isSocial ? 5 : isWork ? -2 : 2 - worldPressure * 8;
-  const moneyBase = isWork ? 4 : isSocial ? -2 : 0;
-  const socialBase = isSocial ? 6 : isRest ? -3 : 0;
+var PHASE_INDEX = {
+  earlyMorning: 0,
+  lateMorning: 1,
+  earlyNoon: 2,
+  lateNoon: 3,
+  earlyEvening: 4,
+  lateEvening: 5,
+  night: 6,
+  lateNight: 7
+};
+var SLEEP_PHASES = /* @__PURE__ */ new Set(["earlyMorning", "night", "lateNight"]);
+var EVENING_PHASES = /* @__PURE__ */ new Set(["earlyEvening", "lateEvening"]);
+function modelFor(archetype) {
+  return MODELS[archetype] ?? MODELS.office_worker;
+}
+function initialPlayerState(archetype) {
+  return { ...modelFor(archetype).start, location: "Home", activity: "rest" };
+}
+var INITIAL_PLAYER_STATE = initialPlayerState("office_worker");
+function jitter(seed, day, phaseIdx, salt, span) {
+  if (span <= 0) return 0;
+  let h = 2166136261 ^ seed >>> 0;
+  for (const v of [day, phaseIdx, salt]) {
+    h = Math.imul(h ^ v, 16777619) >>> 0;
+    h = Math.imul(h ^ h >>> 13, 1540483477) >>> 0;
+  }
+  return h % (2 * span + 1) - span;
+}
+function tickPlayerState(prev, ctx) {
+  const m = modelFor(ctx.archetype);
+  const phaseIdx = PHASE_INDEX[ctx.phase] ?? 0;
+  const w = ctx.world;
+  const [planned, plannedLoc] = m.plan[phaseIdx];
+  let energy = prev.energy;
+  let mood = prev.mood;
+  let money = prev.money;
+  let social = prev.social;
+  if (phaseIdx === 0) {
+    money += m.benefit - (2 + Math.round(w.economicPressure * 4));
+    const fx = ctx.worldEffects;
+    if (fx) {
+      mood -= Math.round((fx.stressDelta ?? 0) / 2);
+      energy += Math.round((fx.energyDelta ?? 0) / 2);
+      social += Math.round((fx.socialBoost ?? 0) / 2);
+    }
+  }
+  let activity;
+  let location = plannedLoc;
+  if (planned === "work+") {
+    activity = w.workCulture >= 0.55 ? "work" : "rest";
+    if (activity === "rest") location = H;
+  } else {
+    activity = planned;
+  }
+  if (activity === "work" && energy < 8) {
+    activity = "rest";
+    location = H;
+    mood -= 3;
+  } else if ((activity === "social" || activity === "errand") && energy < 15) {
+    activity = "rest";
+    location = H;
+  } else if (activity === "social" && location !== P && money < 8) {
+    location = P;
+    mood -= 2;
+  } else if (activity === "rest" && EVENING_PHASES.has(ctx.phase) && social < 25 && energy >= 30) {
+    activity = "social";
+    location = money >= 8 ? B : P;
+  }
+  if (activity === "rest") location = H;
+  switch (activity) {
+    case "work":
+      energy -= m.workEnergy;
+      money += Math.max(0, m.pay + jitter(w.seed, ctx.day, phaseIdx, 1, m.payJitter));
+      mood += m.workMood - Math.round(w.workCulture * 3);
+      social += 1;
+      break;
+    case "social":
+      energy -= 4;
+      if (location === C) money -= 1 + Math.round(w.economicPressure * 2);
+      else if (location === B) money -= 2 + Math.round(w.economicPressure * 3);
+      social += Math.max(1, Math.round((100 - social) * (0.12 + w.socialIntensity * 0.12)));
+      mood += 4;
+      break;
+    case "errand":
+      energy -= 3;
+      money -= 1;
+      mood += -2 + jitter(w.seed, ctx.day, phaseIdx, 2, 2);
+      break;
+    case "rest":
+      energy += Math.max(1, Math.round((100 - energy) * (SLEEP_PHASES.has(ctx.phase) ? 0.22 : 0.08)));
+      social -= SLEEP_PHASES.has(ctx.phase) ? 1 : 3;
+      mood += 1;
+      break;
+  }
+  if (energy < 20) mood -= 2;
+  if (money < 15) mood -= 2;
+  if (social < 20) mood -= 2;
+  const baseline = 65 - Math.round(ctx.worldPressure * 25);
+  mood += Math.round((baseline - mood) * 0.15);
+  mood += jitter(w.seed, ctx.day, phaseIdx, 3, 1);
   const clamp = (v) => Math.max(0, Math.min(100, v));
   return {
-    energy: clamp(prev.energy + energyBase),
-    mood: clamp(prev.mood + moodBase),
-    money: clamp(prev.money + moneyBase),
-    social: clamp(prev.social + socialBase),
-    location: loc
+    energy: clamp(energy),
+    mood: clamp(mood),
+    money: clamp(money),
+    social: clamp(social),
+    location,
+    activity
   };
 }
 
 // src/lib/simulation/runner.ts
-function createRun(regionId, lat, lng, runSeed, playerState = null) {
+function createRun(regionId, lat, lng, runSeed, playerState = null, playerArchetype = null) {
   const world = buildWorldSeed(regionId, lat, lng, runSeed);
   const worldPressure = computeWorldPressureProfile(world).pressure;
   const schedule = buildWorldEventSchedule(world, DAYS_PER_WEEK);
@@ -4019,6 +4215,7 @@ function createRun(regionId, lat, lng, runSeed, playerState = null) {
       worldEvent: "",
       activeWave: null,
       playerState,
+      playerArchetype: playerState ? playerArchetype ?? "office_worker" : null,
       ended: false
     }
   };
@@ -4075,7 +4272,14 @@ function stepRun(prev) {
   if (hint) {
     events.push({ id: `hint-${day}-${tickCount}`, kind: "world", text: hint, day, phase });
   }
-  const nextPlayerState = playerState ? tickPlayerState(playerState, phase, worldPressure) : null;
+  const nextPlayerState = playerState ? tickPlayerState(playerState, {
+    phase,
+    day,
+    worldPressure,
+    world,
+    archetype: prev.playerArchetype ?? "office_worker",
+    worldEffects
+  }) : null;
   const ended = nextDay > DAYS_PER_WEEK && nextPhaseIndex === 0;
   return {
     simulated: { day, phase },
@@ -4309,10 +4513,20 @@ function fallbackVariants(sit, count) {
   }
   return out;
 }
-function locationToAction(location) {
-  if (location === "Office") return "work";
-  if (location === "Home") return "relax";
-  return "socialize";
+function playerAction(state, phase) {
+  switch (state.activity) {
+    case "work":
+    case "errand":
+      return "work";
+    case "social":
+      return "socialize";
+    case "rest":
+      return phase === "night" || phase === "lateNight" ? "sleep" : "relax";
+    default:
+      if (state.location === "Office") return "work";
+      if (state.location === "Home") return "relax";
+      return "socialize";
+  }
 }
 function moodLabel(mood) {
   if (mood >= 70) return "content";
@@ -4322,7 +4536,7 @@ function moodLabel(mood) {
 }
 function situationOfPlayer(player, state, phase) {
   const timeOfDay = toSimPhase(phase);
-  const action = locationToAction(state.location);
+  const action = playerAction(state, phase);
   const stressProxy = Math.max(0, 100 - state.mood);
   const sBand = stressBand(stressProxy);
   const mBand = moneyBand(state.money * 5);
@@ -4381,6 +4595,20 @@ var ARCHETYPES = [
   "blue_collar",
   "unemployed"
 ];
+var DEFAULT_JOB_TITLE = {
+  student: "student",
+  junior_dev: "junior developer",
+  designer: "designer",
+  artist: "artist",
+  freelancer: "freelancer",
+  office_worker: "office worker",
+  service_worker: "shop assistant",
+  healthcare: "nurse",
+  education: "teacher",
+  hospitality: "bartender",
+  blue_collar: "electrician",
+  unemployed: "job seeker"
+};
 var USAGE = `LifeSim ${VERSION} — deterministic city-life simulation (JSON output)
 
 Usage:
@@ -4414,7 +4642,8 @@ function roundPlayer(ps) {
     mood: Math.round(ps.mood),
     money: Math.round(ps.money),
     social: Math.round(ps.social),
-    location: ps.location
+    location: ps.location,
+    activity: ps.activity
   };
 }
 function normPhase(s) {
@@ -4542,7 +4771,7 @@ function cmdRun(o) {
     if (!ARCHETYPES.includes(archetypeRaw)) {
       throw new CliError(`Unknown --player-archetype "${archetypeRaw}". Use one of: ${ARCHETYPES.join(", ")}`);
     }
-    const job = (o["player-job"] ?? archetypeRaw.replace(/_/g, " ")).trim().slice(0, 60);
+    const job = (o["player-job"] ?? DEFAULT_JOB_TITLE[archetypeRaw]).trim().slice(0, 60);
     player = {
       name,
       age: 0,
@@ -4553,7 +4782,14 @@ function cmdRun(o) {
       professionDomain: "other"
     };
   }
-  const created = createRun(city.id, city.lat, city.lng, seed, player ? { ...INITIAL_PLAYER_STATE } : null);
+  const created = createRun(
+    city.id,
+    city.lat,
+    city.lng,
+    seed,
+    player ? initialPlayerState(player.professionArchetype) : null,
+    player ? player.professionArchetype : null
+  );
   let state = created.state;
   const label = `${city.name}, ${city.country}`;
   let feed = [

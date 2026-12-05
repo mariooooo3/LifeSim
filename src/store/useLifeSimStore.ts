@@ -22,7 +22,7 @@ import type { WorldEvent } from "@/lib/simulation/storyteller";
 import { computeWorldPressureProfile } from "@/lib/simulation/world/worldProfiles";
 import { regions } from "@/lib/sim-data";
 import { getCityById } from "@/lib/cities";
-import { tickPlayerState, type PlayerState } from "@/lib/simulation/player";
+import { initialPlayerState, tickPlayerState, type PlayerState } from "@/lib/simulation/player";
 
 export interface PlayerProfile {
   name: string;
@@ -127,7 +127,7 @@ export const useLifeSimStore = create<LifeSimState>((set, get) => ({
 
   setPlayer: (player) => set({
     player,
-    playerState: { energy: 80, mood: 70, money: 60, social: 50, location: "Home" },
+    playerState: initialPlayerState(player.professionArchetype),
   }),
 
   triggerEndSummary: async () => {
@@ -315,7 +315,14 @@ export const useLifeSimStore = create<LifeSimState>((set, get) => ({
     const newFeed = [...events.slice().reverse(), ...feed].slice(0, FEED_MAX);
 
     const nextPlayerState = playerState && player
-      ? tickPlayerState(playerState, phase, worldPressure)
+      ? tickPlayerState(playerState, {
+          phase,
+          day,
+          worldPressure,
+          world: worldSeed,
+          archetype: player.professionArchetype,
+          worldEffects,
+        })
       : playerState;
 
     if (nextDay > DAYS_PER_WEEK && nextPhaseIndex === 0) {
@@ -446,6 +453,19 @@ export const useLifeSimStore = create<LifeSimState>((set, get) => ({
         worldEffects,
       });
 
+      // Same order as tick(): the player sees this phase's pressure, before the
+      // next day's event shifts it.
+      if (playerState && player) {
+        playerState = tickPlayerState(playerState, {
+          phase,
+          day,
+          worldPressure,
+          world: worldSeed,
+          archetype: player.professionArchetype,
+          worldEffects,
+        });
+      }
+
       const nextPhaseIndex = (phaseIndex + 1) % PHASES_PER_DAY;
       const nextDay = nextPhaseIndex === 0 ? day + 1 : day;
 
@@ -454,10 +474,6 @@ export const useLifeSimStore = create<LifeSimState>((set, get) => ({
         if (storyEvent) {
           worldPressure = clampPressure(worldPressure + storyEvent.pressureDelta);
         }
-      }
-
-      if (playerState && player) {
-        playerState = tickPlayerState(playerState, phase, worldPressure);
       }
 
       npcs = updatedNpcs;

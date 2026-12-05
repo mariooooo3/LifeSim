@@ -34,7 +34,7 @@ The same city and seed always produce the same week, so a story can be resumed, 
    node scripts/lifesim.mjs run --city <id> --seed <n> [--day <1-7>] [--phase <phase>] [--npc <id|name>] [--player-name "<name>" --player-job "<job>" --player-archetype <archetype>] [--timeline] [--feed <n>]
    ```
    - Phases in order: `earlyMorning lateMorning earlyNoon lateNoon earlyEvening lateEvening night lateNight`.
-   - Player archetypes: `student junior_dev designer artist freelancer office_worker service_worker healthcare education hospitality blue_collar unemployed`.
+   - Player archetypes: `student junior_dev designer artist freelancer office_worker service_worker healthcare education hospitality blue_collar unemployed`. Pick the one closest to the user's job: it sets the player's daily routine, pay and starting state. `--player-job` is only the label shown.
    - Add `--timeline` for whole-week recaps. It adds end-of-day snapshots.
    - `--feed <n>` limits the event feed (default 20).
    - A full-week `--timeline` run prints about 50 KB of JSON (about 28 KB with `--compact --feed 0`). If your tool truncates long output, use `--compact --feed 0`, or redirect it to a temporary file and read it in parts. Fetch one resident's full details separately with `--npc`.

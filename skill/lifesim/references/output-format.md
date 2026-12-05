@@ -62,7 +62,7 @@ The situation also carries `mood`, `traitPhrase`, `topMemory` and `opportunityTi
 
 ## `player`
 
-`name`, `profession`, `archetype`, `state` {`energy`, `mood`, `money`, `social`: 0–100, `location`}, `situationKey` and `ruleBasedLine`. The player follows a fixed daily routine: Home, then Office, Café, Office, Park, Bar, Home, Home.
+`name`, `profession`, `archetype`, `state` {`energy`, `mood`, `money`, `social`: 0–100, `location`, `activity`}, `situationKey` and `ruleBasedLine`. `activity` is `work`, `social`, `rest` or `errand`; read it together with `location` (a bartender at the Bar is working, not out). The daily routine, pay and starting state come from the archetype, and the city sets costs and overtime. The player skips plans when drained, broke or lonely. See "Player" in `simulation-model.md`.
 
 The player is simpler than a resident and is scored differently in `narrationPlan`:
 

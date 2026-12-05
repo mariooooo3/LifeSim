@@ -31,7 +31,8 @@ node scripts/lifesim.mjs run --city c-bucharest --seed 777 --timeline --player-n
 | Andrei Tudor, Nurse | 65→3 | 253→289 | 2 | Breathing for once |
 | Alina Popa, Lawyer | 55→14 | 456→720 | 24 | Sitting with regret |
 
-- `player.state` at the end: energy 99, mood 92, money 74, social 94.
+- `player.state` at the end: energy 76, mood 58, money 92, social 89. Started at 80, 70, 55, 45.
+- The junior_dev routine: office, café lunch, office, then a bar in the evening. Bucharest's work culture (0.47) is under the overtime threshold, so early evenings are spent at home. Economic pressure is 0, so the money gauge climbs every day. Mood slid to about 49 on Thursday, after the pressure peak, and recovered to 58.
 
 ## Narrated reply
 
@@ -50,7 +51,7 @@ The week opened gently with a neighbourhood gathering, then tightened day by day
 - **Andrei Tudor**, Nurse: Barely richer, much lighter. Almost nothing missed.
 - **Alina Popa**, Lawyer: Comfortable on paper, sitting with twenty-four what-ifs.
 
-**You**, game developer: Office, café, office, park, bar, home, every day. You end the week rested, in a good mood and surrounded by people: energy 99, mood 92, social 94.
+**You**, game developer: Office, a café lunch, office again, and the bar most nights. Bucharest is cheap and nobody asked you to stay late, so the savings grew and the friendships with them. The storm-and-illness stretch midweek wore your mood down; by Sunday it is back to fine, not great.
 
 *Sunday night, the trams are still silent, and the whole city is walking home.*
 

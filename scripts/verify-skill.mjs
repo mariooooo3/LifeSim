@@ -32,8 +32,14 @@ const check = (cond, msg) => {
 const harness = `
 import { useLifeSimStore } from "@/store/useLifeSimStore";
 import { createRun, stepRun } from "@/lib/simulation/runner";
-import { INITIAL_PLAYER_STATE } from "@/lib/simulation/player";
+import { initialPlayerState } from "@/lib/simulation/player";
+import type { ProfessionArchetypeId } from "@/lib/simulation/professions";
 import { CITIES } from "@/lib/cities";
+
+const ARCHETYPES: ProfessionArchetypeId[] = [
+  "student", "junior_dev", "designer", "artist", "freelancer", "office_worker",
+  "service_worker", "healthcare", "education", "hospitality", "blue_collar", "unemployed",
+];
 
 export const cityIds = (): string[] => CITIES.map((c) => c.id);
 
@@ -45,8 +51,10 @@ export function parity(seeds: number[], cityStride: number): string[] {
   const store = useLifeSimStore;
   for (let ci = 0; ci < CITIES.length; ci += cityStride) {
     const city = CITIES[ci];
-    for (const seed of seeds) {
+    for (const [si, seed] of seeds.entries()) {
       const before = errors.length;
+      // Rotate archetypes so every player routine is compared against the store.
+      const archetype = ARCHETYPES[(ci + si) % ARCHETYPES.length];
       const realNow = Date.now, realRandom = Math.random;
       // initWorld derives runSeed = (Date.now() ^ (Math.random()*2^32|0)) >>> 0
       Date.now = () => seed;
@@ -54,14 +62,14 @@ export function parity(seeds: number[], cityStride: number): string[] {
       try {
         store.getState().setPlayer({
           name: "P", age: 30, gender: "", archetype: "x", professionTitle: "x",
-          professionArchetype: "office_worker", professionDomain: "other",
+          professionArchetype: archetype, professionDomain: "other",
         });
         store.getState().initWorld(city.id, city.lat, city.lng, city.name);
       } finally {
         Date.now = realNow;
         Math.random = realRandom;
       }
-      let run = createRun(city.id, city.lat, city.lng, seed >>> 0, { ...INITIAL_PLAYER_STATE }).state;
+      let run = createRun(city.id, city.lat, city.lng, seed >>> 0, initialPlayerState(archetype), archetype).state;
       for (let step = 0; step <= 56; step++) {
         const s = store.getState();
         const a = JSON.stringify([s.npcs, s.day, s.phaseIndex, s.tickCount, s.worldPressure, s.playerState, s.activeWave, s.runEnded], norm);
@@ -197,6 +205,22 @@ for (const a of ["student", "junior_dev", "designer", "artist", "freelancer", "o
   const { json: j } = runJson(["run", "--city", "c-iasi", "--seed", "3", "--day", "2", "--player-name", "Mário Ț", "--player-archetype", a, "--compact"]);
   check(j.player && j.player.archetype === a && j.player.name === "Mário Ț", `player ${a} missing`);
   check(j.narrationPlan.some((g) => g.npcIds.includes("player")), `player ${a} not in narrationPlan`);
+  check(["work", "social", "rest", "errand"].includes(j.player.state.activity), `player ${a} has no activity`);
+}
+// The player's week must depend on archetype, city and seed, and not saturate.
+{
+  const end = (city, seed, a) =>
+    JSON.stringify(runJson(["run", "--city", city, "--seed", String(seed), "--player-name", "P", "--player-archetype", a, "--compact", "--feed", "0"]).json.player.state);
+  const byArch = new Set(["student", "junior_dev", "healthcare", "hospitality", "unemployed"].map((a) => end("c-london", 5, a)));
+  check(byArch.size === 5, `player end state should differ by archetype (got ${byArch.size}/5 distinct)`);
+  const byCity = new Set(["c-london", "c-bucharest", "c-tokyo", "c-nairobi"].map((c) => end(c, 5, "office_worker")));
+  check(byCity.size === 4, `player end state should differ by city (got ${byCity.size}/4 distinct)`);
+  const bySeed = new Set([1, 2, 3].map((s) => end("c-lisbon", s, "freelancer")));
+  check(bySeed.size === 3, `player end state should differ by seed (got ${bySeed.size}/3 distinct)`);
+  for (const s of [...byArch, ...byCity, ...bySeed].map((x) => JSON.parse(x))) {
+    const pinned = ["energy", "mood", "money", "social"].filter((k) => s[k] === 0 || s[k] === 100);
+    check(pinned.length <= 1, `player gauges pinned at the limits: ${pinned.join(", ")}`);
+  }
 }
 {
   const a = runJson(["run", "--city", "Tokyo", "--seed", "123", "--timeline"]).raw;

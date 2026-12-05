@@ -14,6 +14,7 @@ import { simulateTick } from "./tick";
 import { buildWorldEventSchedule, eventForDay, clampPressure, midDayWorldHint } from "./storyteller";
 import { computeWorldPressureProfile } from "./world/worldProfiles";
 import { tickPlayerState, type PlayerState } from "./player";
+import type { ProfessionArchetypeId } from "./professions";
 
 export interface ActiveWave {
   stressDelta: number;
@@ -35,6 +36,8 @@ export interface RunState {
   worldEvent: string;
   activeWave: ActiveWave | null;
   playerState: PlayerState | null;
+  /** Drives the player's routine, pay and costs. Null when there is no player. */
+  playerArchetype: ProfessionArchetypeId | null;
   ended: boolean;
 }
 
@@ -52,6 +55,7 @@ export function createRun(
   lng: number,
   runSeed: number,
   playerState: PlayerState | null = null,
+  playerArchetype: ProfessionArchetypeId | null = null,
 ): { state: RunState; initialNpcs: NPC[]; events: SimEvent[] } {
   const world = buildWorldSeed(regionId, lat, lng, runSeed);
   const worldPressure = computeWorldPressureProfile(world).pressure;
@@ -81,6 +85,7 @@ export function createRun(
       worldEvent: "",
       activeWave: null,
       playerState,
+      playerArchetype: playerState ? (playerArchetype ?? "office_worker") : null,
       ended: false,
     },
   };
@@ -146,7 +151,16 @@ export function stepRun(prev: RunState): StepResult {
     events.push({ id: `hint-${day}-${tickCount}`, kind: "world", text: hint, day, phase });
   }
 
-  const nextPlayerState = playerState ? tickPlayerState(playerState, phase, worldPressure) : null;
+  const nextPlayerState = playerState
+    ? tickPlayerState(playerState, {
+        phase,
+        day,
+        worldPressure,
+        world,
+        archetype: prev.playerArchetype ?? "office_worker",
+        worldEffects,
+      })
+    : null;
   const ended = nextDay > DAYS_PER_WEEK && nextPhaseIndex === 0;
 
   return {

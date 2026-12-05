@@ -276,10 +276,22 @@ export function fallbackVariants(sit: Situation, count: number): string[] {
   return out;
 }
 
-function locationToAction(location: string): string {
-  if (location === "Office") return "work";
-  if (location === "Home") return "relax";
-  return "socialize";
+/** A bartender at the Bar is working, so the activity decides, not the place. */
+function playerAction(state: PlayerState, phase: DayPhase): string {
+  switch (state.activity) {
+    case "work":
+    case "errand":
+      return "work";
+    case "social":
+      return "socialize";
+    case "rest":
+      return phase === "night" || phase === "lateNight" ? "sleep" : "relax";
+    default:
+      // States saved before `activity` existed.
+      if (state.location === "Office") return "work";
+      if (state.location === "Home") return "relax";
+      return "socialize";
+  }
 }
 
 function moodLabel(mood: number): string {
@@ -295,7 +307,7 @@ export function situationOfPlayer(
   phase: DayPhase,
 ): Situation {
   const timeOfDay = toSimPhase(phase) as TimeOfDay;
-  const action = locationToAction(state.location);
+  const action = playerAction(state, phase);
   const stressProxy = Math.max(0, 100 - state.mood);
   const sBand = stressBand(stressProxy);
   const mBand = moneyBand(state.money * 5);

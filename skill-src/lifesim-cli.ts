@@ -19,7 +19,7 @@ import type { SimEvent } from "../src/lib/simulation/eventBuilder";
 import { computeWorldMood } from "../src/lib/simulation/narrator";
 import { computeWorldPressureProfile } from "../src/lib/simulation/world/worldProfiles";
 import { createRun, stepRun, type RunState } from "../src/lib/simulation/runner";
-import { INITIAL_PLAYER_STATE, type PlayerState } from "../src/lib/simulation/player";
+import { initialPlayerState, type PlayerState } from "../src/lib/simulation/player";
 import type { ProfessionArchetypeId } from "../src/lib/simulation/professions";
 import {
   fallbackVariants,
@@ -37,6 +37,22 @@ const ARCHETYPES: ProfessionArchetypeId[] = [
   "student", "junior_dev", "designer", "artist", "freelancer", "office_worker",
   "service_worker", "healthcare", "education", "hospitality", "blue_collar", "unemployed",
 ];
+
+/** Readable title when --player-job is not given ("The nurse...", not "The healthcare..."). */
+const DEFAULT_JOB_TITLE: Record<ProfessionArchetypeId, string> = {
+  student: "student",
+  junior_dev: "junior developer",
+  designer: "designer",
+  artist: "artist",
+  freelancer: "freelancer",
+  office_worker: "office worker",
+  service_worker: "shop assistant",
+  healthcare: "nurse",
+  education: "teacher",
+  hospitality: "bartender",
+  blue_collar: "electrician",
+  unemployed: "job seeker",
+};
 
 const USAGE = `LifeSim ${VERSION} — deterministic city-life simulation (JSON output)
 
@@ -74,6 +90,7 @@ function roundPlayer(ps: PlayerState): PlayerState {
     money: Math.round(ps.money),
     social: Math.round(ps.social),
     location: ps.location,
+    activity: ps.activity,
   };
 }
 
@@ -240,7 +257,7 @@ function cmdRun(o: RunOptions) {
     if (!ARCHETYPES.includes(archetypeRaw as ProfessionArchetypeId)) {
       throw new CliError(`Unknown --player-archetype "${archetypeRaw}". Use one of: ${ARCHETYPES.join(", ")}`);
     }
-    const job = (o["player-job"] ?? archetypeRaw.replace(/_/g, " ")).trim().slice(0, 60);
+    const job = (o["player-job"] ?? DEFAULT_JOB_TITLE[archetypeRaw as ProfessionArchetypeId]).trim().slice(0, 60);
     player = {
       name,
       age: 0,
@@ -253,7 +270,14 @@ function cmdRun(o: RunOptions) {
   }
 
   // ── simulate ────────────────────────────────────────────────
-  const created = createRun(city.id, city.lat, city.lng, seed, player ? { ...INITIAL_PLAYER_STATE } : null);
+  const created = createRun(
+    city.id,
+    city.lat,
+    city.lng,
+    seed,
+    player ? initialPlayerState(player.professionArchetype) : null,
+    player ? player.professionArchetype : null,
+  );
   let state: RunState = created.state;
   const label = `${city.name}, ${city.country}`;
   let feed: SimEvent[] = [

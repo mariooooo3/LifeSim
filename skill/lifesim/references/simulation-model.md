@@ -101,26 +101,30 @@ Acceptance adds the reward, shifts stress and adds a *success* memory. An offer 
 
 ## Player (optional)
 
-The player starts at energy 80, mood 70, money 60 and social 50, and joins after the opening Early Morning of day 1, so the first change is applied at Day 1 Late Morning. The player then follows a fixed route:
+The player joins after the opening Early Morning of day 1, so the first change is applied at Day 1 Late Morning. Energy, mood, money and social are 0–100 gauges. Each phase the player has an `activity` (work, social, rest or errand) and a location.
 
-| Phase | Location |
-|---|---|
-| Early Morning | Home |
-| Late Morning | Office |
-| Early Noon | Café |
-| Late Noon | Office |
-| Early Evening | Park |
-| Late Evening | Bar |
-| Night | Home |
-| Late Night | Home |
+**The archetype sets the routine, pay and starting point.** Routines run Early Morning → Late Night (W = work, S = social, R = rest at Home, E = errand, W+ = overtime only where work culture ≥ 0.55, otherwise rest):
 
-Each phase applies these changes, with every value kept within 0–100:
-
-| Where | Energy | Mood | Money | Social |
+| Archetype | Routine | Works at | Pay per work phase | Starts (energy/mood/money/social) |
 |---|---|---|---|---|
-| Home | +12 | +(2 − 8·pressure) | 0 | −3 |
-| Office | −8 | −2 | +4 | 0 |
-| Café, Park or Bar | −3 | +5 | −2 | +6 |
+| student | R W S(Café) W R S(Bar) S(Bar) R | Office (classes) | 1 ± 1, +4 allowance each morning | 75/70/30/60 |
+| junior_dev | R W S(Café) W W+ S(Bar) R R | Office | 5 | 80/70/55/45 |
+| designer | R W S(Café) W S(Park) S(Bar) R R | Office | 5 ± 1 | 80/70/50/55 |
+| artist | R R W W S(Café) S(Bar) W R | Home studio | 2 ± 4 | 70/65/30/50 |
+| freelancer | R W W S(Park) W+ S(Bar) R R | Café, then Home | 4 ± 3 | 75/65/45/45 |
+| office_worker | R W S(Café) W W+ S(Bar) R R | Office | 4 | 80/70/60/50 |
+| service_worker | W W W S(Park) R S(Bar) R R | Café | 3 ± 1 | 75/65/35/55 |
+| healthcare | W W W W+ R S(Bar) R R | Office (clinic) | 3, heavy shifts | 75/65/55/40 |
+| education | R W W S(Café) W+ R R R | Office, grading at Home | 4 | 75/70/45/50 |
+| hospitality | R R S(Park) W W W W R | Bar | 2 ± 3 (tips) | 70/65/35/60 |
+| blue_collar | W W S(Café) W R S(Bar) R R | Office (site) | 4, heavy work | 85/65/45/50 |
+| unemployed | R E(Café) R E(Home) S(Park) R R R | none (job hunting) | 0, +2 benefits each morning | 75/55/35/45 |
+
+**The city sets costs and rewards.** Every Early Morning costs 2 + 4·economicPressure (rent and food) and applies the day's event: mood − stressDelta/2, energy + energyDelta/2, social + socialBoost/2. Going out costs nothing in the Park, 1 + 2·economicPressure at a Café and 2 + 3·economicPressure at a Bar. Work costs mood (workMood − 3·workCulture).
+
+**The player bends the routine:** too drained (energy < 8) to work means a sick rest with −3 mood; energy < 15 cancels going out or errands; too broke (money < 8) for a Café or Bar means a free walk in the Park instead (−2 mood); lonely (social < 25) with energy ≥ 30 on an evening rest means going out anyway.
+
+**Changes per phase:** work: energy − the archetype's cost (5–9), money + pay, social +1. Social: energy −4, social + (100 − social)·(0.12 + 0.12·socialIntensity), mood +4. Errand: energy −3, money −1, mood −2 ± 2. Rest: energy + (100 − energy)·0.22 while sleeping (Early Morning, Night, Late Night) or ·0.08 by day; social −1 asleep, −3 awake; mood +1. Then energy < 20, money < 15 and social < 20 each cost 2 mood, and mood drifts 15% of the way toward 65 − 25·pressure. Small seeded variations make pay and mood differ from run to run.
 
 ## Approximate mode procedure
 
